@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Msg+</string>
+    <string name="channel_sms_glass">Messages (Glass Chime)</string>
+    <string name="channel_sms_droplet">Messages (Droplet)</string>
+    <string name="channel_sms_tritone">Messages (Tri-Tone)</string>
+    <string name="channel_sms_default">Messages (Phone Default)</string>
+    <string name="channel_sms_silent">Messages (Silent)</string>
+    <string name="channel_otp">Verification Codes (OTP)</string>
+    <string name="channel_locked">Locked Chats</string>
+    <string name="channel_failed">Message Delivery Errors</string>
+</resources>

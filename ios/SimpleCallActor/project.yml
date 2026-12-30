@@ -1,0 +1,75 @@
+name: SimpleCallActor
+options:
+  bundleIdPrefix: com.trrn.relay
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    MARKETING_VERSION: "3.0.0"
+    CURRENT_PROJECT_VERSION: "31"
+    SWIFT_VERSION: "5.9"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: ""
+    DEVELOPMENT_TEAM: ""
+    PROVISIONING_PROFILE_SPECIFIER: ""
+    ENABLE_BITCODE: NO
+    ONLY_ACTIVE_ARCH: NO
+packages:
+  SwiftOpus:
+    url: https://github.com/alta/swift-opus
+    exactVersion: 0.0.2
+targets:
+  SimpleCallActor:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: SimpleCallActor
+        excludes:
+          - Info.plist
+          - SimpleCallActor.entitlements
+      - path: Shared
+    dependencies:
+      - target: MessagesWidget
+        embed: true
+      - package: SwiftOpus
+        product: Copus
+    settings:
+      base:
+        PRODUCT_NAME: SimpleCallActor
+        PRODUCT_BUNDLE_IDENTIFIER: com.trrn.relay.actor
+        INFOPLIST_FILE: SimpleCallActor/Info.plist
+        CODE_SIGN_ENTITLEMENTS: SimpleCallActor/SimpleCallActor.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: SimpleCallActor/SimpleCallActor-Bridging-Header.h
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  MessagesWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: MessagesWidget
+        excludes:
+          - Info.plist
+          - MessagesWidget.entitlements
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_NAME: MessagesWidget
+        PRODUCT_BUNDLE_IDENTIFIER: com.trrn.relay.actor.MessagesWidget
+        INFOPLIST_FILE: MessagesWidget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: MessagesWidget/MessagesWidget.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        OTHER_SWIFT_FLAGS: "-DAPP_EXTENSION"
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+          - "@executable_path/../../Frameworks"

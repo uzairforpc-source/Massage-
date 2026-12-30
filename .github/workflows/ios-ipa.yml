@@ -1,0 +1,105 @@
+name: Build iPhone Phone IPA (SideStore)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Mac runner pool (auto tries Intel first, then falls back across pools if GitHub has capacity errors)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - macos-15-intel
+          - macos-26-intel
+          - macos-15
+          - macos-26
+          - macos-latest
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Primary defaults to macos-15-intel (x86_64) to avoid GitHub's congested macOS ARM64 pool.
+  # xcodebuild cross-compiles the exact same ARM64 iOS device IPA from Intel macOS.
+  build-primary:
+    name: Build IPA (${{ (inputs.runner && inputs.runner != 'auto') && inputs.runner || 'macos-15-intel' }})
+    runs-on: ${{ (inputs.runner && inputs.runner != 'auto') && inputs.runner || 'macos-15-intel' }}
+    timeout-minutes: 25
+    outputs:
+      build_started: ${{ steps.ios_build.outputs.build_started }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: ios_build
+        uses: ./.github/actions/build-ios-ipa
+        with:
+          build_label: ${{ (inputs.runner && inputs.runner != 'auto') && inputs.runner || 'macos-15-intel' }}
+
+  # Automatic failover jobs only trigger when NO earlier job was acquired by a hosted runner
+  # (i.e. GitHub "Internal server error" / "not acquired by Runner"). Real Xcode compile errors
+  # set build_started=true and stop failover immediately so runner minutes are not wasted.
+  build-fallback-intel-26:
+    name: Fallback Build IPA (macos-26-intel)
+    needs: [ build-primary ]
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'workflow_dispatch' || inputs.runner == 'auto' || inputs.runner == '') &&
+      needs.build-primary.result != 'success' &&
+      needs.build-primary.outputs.build_started != 'true'
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    outputs:
+      build_started: ${{ steps.ios_build.outputs.build_started }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: ios_build
+        uses: ./.github/actions/build-ios-ipa
+        with:
+          build_label: macos-26-intel
+
+  build-fallback-macos-15:
+    name: Fallback Build IPA (macos-15)
+    needs: [ build-primary, build-fallback-intel-26 ]
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'workflow_dispatch' || inputs.runner == 'auto' || inputs.runner == '') &&
+      needs.build-primary.result != 'success' &&
+      needs.build-fallback-intel-26.result != 'success' &&
+      needs.build-primary.outputs.build_started != 'true' &&
+      needs.build-fallback-intel-26.outputs.build_started != 'true'
+    runs-on: macos-15
+    timeout-minutes: 25
+    outputs:
+      build_started: ${{ steps.ios_build.outputs.build_started }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: ios_build
+        uses: ./.github/actions/build-ios-ipa
+        with:
+          build_label: macos-15
+
+  build-fallback-macos-26:
+    name: Fallback Build IPA (macos-26)
+    needs: [ build-primary, build-fallback-intel-26, build-fallback-macos-15 ]
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'workflow_dispatch' || inputs.runner == 'auto' || inputs.runner == '') &&
+      needs.build-primary.result != 'success' &&
+      needs.build-fallback-intel-26.result != 'success' &&
+      needs.build-fallback-macos-15.result != 'success' &&
+      needs.build-primary.outputs.build_started != 'true' &&
+      needs.build-fallback-intel-26.outputs.build_started != 'true' &&
+      needs.build-fallback-macos-15.outputs.build_started != 'true'
+    runs-on: macos-26
+    timeout-minutes: 25
+    outputs:
+      build_started: ${{ steps.ios_build.outputs.build_started }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: ios_build
+        uses: ./.github/actions/build-ios-ipa
+        with:
+          build_label: macos-26
